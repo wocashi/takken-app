@@ -50,6 +50,15 @@
                         </div>
                         <i class="fa-solid fa-chevron-right arrow"></i>
                     </button>
+
+                    <button id="review-btn" class="mode-btn hidden" onclick="app.startReview()">
+                        <div class="mode-icon" style="color: var(--danger); background: rgba(239, 68, 68, 0.1);"><i class="fa-solid fa-book-open"></i></div>
+                        <div class="mode-text">
+                            <h3 style="color: var(--danger);">間違えた問題を復習</h3>
+                            <p>苦手な問題を克服する</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-right arrow"></i>
+                    </button>
                 </div>
             </section>
 
@@ -89,6 +98,11 @@
                         <span class="score-total">/ <span id="score-total-value">0</span></span>
                     </div>
                     <p id="result-message" class="result-message">素晴らしい成績です！</p>
+                    
+                    <div id="review-action-container" class="hidden" style="margin-bottom: 16px;">
+                        <button class="primary-btn" style="background-color: var(--danger);" onclick="app.startReview()">間違えた問題を復習する</button>
+                    </div>
+
                     <button class="primary-btn" onclick="app.goHome()">ホームに戻る</button>
                 </div>
             </section>

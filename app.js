@@ -1,9 +1,13 @@
 class TakkenApp {
     constructor() {
-        this.currentMode = null;
+        this.currentMode = null; // 'fourChoice', 'trueFalse'
+        this.isReviewMode = false;
         this.currentQuestions = [];
         this.currentQuestionIndex = 0;
         this.score = 0;
+        
+        // Load wrong answers from local storage
+        this.wrongAnswers = JSON.parse(localStorage.getItem('takkenWrongAnswers')) || {};
         
         // DOM Elements
         this.screens = {
@@ -23,8 +27,39 @@ class TakkenApp {
             currentQNum: document.getElementById('current-q-num'),
             totalQNum: document.getElementById('total-q-num'),
             progressBar: document.getElementById('progress-bar'),
-            nextBtn: document.getElementById('next-btn')
+            nextBtn: document.getElementById('next-btn'),
+            reviewBtn: document.getElementById('review-btn'),
+            reviewActionContainer: document.getElementById('review-action-container')
         };
+
+        this.init();
+    }
+
+    init() {
+        this.updateReviewButtonVisibility();
+    }
+
+    updateReviewButtonVisibility() {
+        const hasWrongAnswers = Object.keys(this.wrongAnswers).length > 0;
+        if (hasWrongAnswers) {
+            this.ui.reviewBtn.classList.remove('hidden');
+        } else {
+            this.ui.reviewBtn.classList.add('hidden');
+        }
+    }
+
+    saveWrongAnswer(questionObj, mode) {
+        this.wrongAnswers[questionObj.id] = { mode: mode, id: questionObj.id };
+        localStorage.setItem('takkenWrongAnswers', JSON.stringify(this.wrongAnswers));
+        this.updateReviewButtonVisibility();
+    }
+
+    removeWrongAnswer(questionObj) {
+        if (this.wrongAnswers[questionObj.id]) {
+            delete this.wrongAnswers[questionObj.id];
+            localStorage.setItem('takkenWrongAnswers', JSON.stringify(this.wrongAnswers));
+            this.updateReviewButtonVisibility();
+        }
     }
 
     showScreen(screenName) {
@@ -33,9 +68,44 @@ class TakkenApp {
     }
 
     startQuiz(mode) {
+        this.isReviewMode = false;
         this.currentMode = mode;
-        this.currentQuestions = [...quizData[mode]];
+        // Deep copy questions to avoid modifying original data
+        this.currentQuestions = quizData[mode].map(q => ({...q, sourceMode: mode}));
         // Shuffle questions
+        this.currentQuestions.sort(() => Math.random() - 0.5);
+        this.currentQuestionIndex = 0;
+        this.score = 0;
+        
+        this.showScreen('quiz');
+        this.loadQuestion();
+    }
+
+    startReview() {
+        this.isReviewMode = true;
+        this.currentQuestions = [];
+        
+        // Build question list from wrong answers
+        for (const [qId, data] of Object.entries(this.wrongAnswers)) {
+            const modeArray = quizData[data.mode];
+            if (modeArray) {
+                const q = modeArray.find(item => item.id === qId);
+                if (q) {
+                    this.currentQuestions.push({...q, sourceMode: data.mode});
+                } else {
+                    // Clean up invalid IDs if data was removed
+                    this.removeWrongAnswer({id: qId});
+                }
+            }
+        }
+        
+        if (this.currentQuestions.length === 0) {
+            alert('間違えた問題はありません！');
+            this.updateReviewButtonVisibility();
+            return;
+        }
+
+        // Shuffle questions for review
         this.currentQuestions.sort(() => Math.random() - 0.5);
         this.currentQuestionIndex = 0;
         this.score = 0;
@@ -46,6 +116,7 @@ class TakkenApp {
 
     loadQuestion() {
         const q = this.currentQuestions[this.currentQuestionIndex];
+        const renderMode = q.sourceMode; // Use the mode the question originally came from
         
         // Update UI
         this.ui.currentQNum.textContent = this.currentQuestionIndex + 1;
@@ -53,6 +124,16 @@ class TakkenApp {
         this.ui.progressBar.style.width = `${((this.currentQuestionIndex) / this.currentQuestions.length) * 100}%`;
         
         this.ui.category.textContent = q.category;
+        
+        if (this.isReviewMode) {
+            this.ui.category.textContent = `復習: ${q.category}`;
+            this.ui.category.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+            this.ui.category.style.color = 'var(--danger)';
+        } else {
+            this.ui.category.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+            this.ui.category.style.color = 'var(--secondary)';
+        }
+
         this.ui.questionText.textContent = q.question;
         
         // Reset containers
@@ -60,7 +141,7 @@ class TakkenApp {
         this.ui.feedbackContainer.classList.add('hidden');
         
         // Add specific class for True/False layout
-        if (this.currentMode === 'trueFalse') {
+        if (renderMode === 'trueFalse') {
             this.ui.optionsContainer.className = 'options-container tf-options';
         } else {
             this.ui.optionsContainer.className = 'options-container';
@@ -72,18 +153,18 @@ class TakkenApp {
             btn.className = 'option-btn';
             
             // Add a prefix for 4-choice (1., 2., 3., 4.)
-            if (this.currentMode === 'fourChoice') {
+            if (renderMode === 'fourChoice') {
                 btn.innerHTML = `<strong>${index + 1}.</strong> ${optText}`;
             } else {
                 btn.textContent = optText;
             }
             
-            btn.onclick = () => this.selectOption(index, btn);
+            btn.onclick = () => this.selectOption(index, btn, renderMode);
             this.ui.optionsContainer.appendChild(btn);
         });
     }
 
-    selectOption(selectedIndex, buttonElement) {
+    selectOption(selectedIndex, buttonElement, renderMode) {
         const q = this.currentQuestions[this.currentQuestionIndex];
         const isCorrect = selectedIndex === q.answer;
         
@@ -95,15 +176,24 @@ class TakkenApp {
         if (isCorrect) {
             buttonElement.classList.add('correct');
             this.score++;
+            // Remove from wrong answers if answered correctly in review mode
+            if (this.isReviewMode) {
+                this.removeWrongAnswer(q);
+            }
         } else {
             buttonElement.classList.add('wrong');
             allButtons[q.answer].classList.add('correct'); // Show correct answer
+            // Save to wrong answers
+            this.saveWrongAnswer(q, renderMode);
         }
 
-        this.showFeedback(isCorrect, q.explanation);
+        // Format explanation: split by newline to create paragraphs
+        const explanationHtml = q.explanation.split('\n').map(p => `<p>${p}</p>`).join('');
+
+        this.showFeedback(isCorrect, explanationHtml);
     }
 
-    showFeedback(isCorrect, explanation) {
+    showFeedback(isCorrect, explanationHtml) {
         this.ui.feedbackContainer.classList.remove('hidden');
         
         if (isCorrect) {
@@ -116,7 +206,7 @@ class TakkenApp {
             this.ui.feedbackTitle.style.color = 'var(--danger)';
         }
         
-        this.ui.explanationText.textContent = explanation;
+        this.ui.explanationText.innerHTML = explanationHtml;
 
         // Update Next button text if last question
         if (this.currentQuestionIndex === this.currentQuestions.length - 1) {
@@ -146,15 +236,24 @@ class TakkenApp {
         const msgEl = document.getElementById('result-message');
         
         if (percentage === 1) {
-            msgEl.textContent = 'パーフェクト！この調子で頑張りましょう！';
+            msgEl.textContent = 'パーフェクト！素晴らしいですね。';
         } else if (percentage >= 0.7) {
-            msgEl.textContent = '素晴らしい成績です！合格圏内ですね。';
+            msgEl.textContent = 'よくできました！合格圏内ですね。';
         } else {
-            msgEl.textContent = '復習をしっかりして、次は満点を目指しましょう！';
+            msgEl.textContent = '解説をよく読んで、次は満点を目指しましょう！';
+        }
+
+        // Show/hide review button on result screen based on remaining wrong answers
+        const hasWrongAnswers = Object.keys(this.wrongAnswers).length > 0;
+        if (hasWrongAnswers && !this.isReviewMode) {
+            this.ui.reviewActionContainer.classList.remove('hidden');
+        } else {
+            this.ui.reviewActionContainer.classList.add('hidden');
         }
     }
 
     goHome() {
+        this.updateReviewButtonVisibility();
         this.showScreen('home');
         window.scrollTo(0, 0);
     }
