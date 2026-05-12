@@ -187,8 +187,17 @@ class TakkenApp {
             this.saveWrongAnswer(q, renderMode);
         }
 
-        // Format explanation: split by newline to create paragraphs
-        const explanationHtml = q.explanation.split('\n').map(p => `<p>${p}</p>`).join('');
+        // Format explanation with stylish badges and paragraphs
+        let explanationHtml = q.explanation;
+        explanationHtml = explanationHtml.replace(/【正解】/g, '<div class="expl-badge badge-success">正解</div>');
+        explanationHtml = explanationHtml.replace(/【解説】/g, '<div class="expl-badge badge-info">解説</div>');
+        
+        explanationHtml = explanationHtml.split('\n')
+            .filter(p => p.trim() !== '')
+            .map(p => {
+                if (p.includes('<div class="expl-badge')) return p;
+                return `<p>${p}</p>`;
+            }).join('');
 
         this.showFeedback(isCorrect, explanationHtml);
     }
