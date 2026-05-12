@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宅建マスター - 毎日続ける学習アプリ</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <i class="fa-solid fa-building-columns"></i>
+                <h1>宅建マスター</h1>
+            </div>
+            <div class="stats">
+                <div class="streak">
+                    <i class="fa-solid fa-fire"></i> <span id="streak-count">3</span>日連続
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            <!-- Home Screen -->
+            <section id="home-screen" class="screen active">
+                <div class="welcome-card">
+                    <h2>今日の学習を始めましょう！</h2>
+                    <p>試験合格まで、あと少し。コツコツ頑張りましょう。</p>
+                </div>
+                
+                <div class="mode-selection">
+                    <button class="mode-btn" onclick="app.startQuiz('fourChoice')">
+                        <div class="mode-icon"><i class="fa-solid fa-list-ol"></i></div>
+                        <div class="mode-text">
+                            <h3>四肢択一クイズ</h3>
+                            <p>本番形式で実戦力を鍛える</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-right arrow"></i>
+                    </button>
+                    
+                    <button class="mode-btn" onclick="app.startQuiz('trueFalse')">
+                        <div class="mode-icon"><i class="fa-solid fa-check-double"></i></div>
+                        <div class="mode-text">
+                            <h3>〇×クイズ</h3>
+                            <p>スキマ時間に知識を確認</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-right arrow"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Quiz Screen -->
+            <section id="quiz-screen" class="screen">
+                <div class="quiz-header">
+                    <button class="back-btn" onclick="app.goHome()"><i class="fa-solid fa-arrow-left"></i> 戻る</button>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progress-bar"></div>
+                    </div>
+                    <div class="question-counter"><span id="current-q-num">1</span> / <span id="total-q-num">10</span></div>
+                </div>
+
+                <div class="question-container">
+                    <span class="category-badge" id="q-category">宅建業法</span>
+                    <h2 id="question-text" class="question-text">読み込み中...</h2>
+                </div>
+
+                <div id="options-container" class="options-container">
+                    <!-- Options will be injected here -->
+                </div>
+
+                <div id="feedback-container" class="feedback-container hidden">
+                    <div id="feedback-icon" class="feedback-icon"></div>
+                    <h3 id="feedback-title"></h3>
+                    <p id="explanation-text"></p>
+                    <button id="next-btn" class="primary-btn" onclick="app.nextQuestion()">次の問題へ</button>
+                </div>
+            </section>
+
+            <!-- Result Screen -->
+            <section id="result-screen" class="screen">
+                <div class="result-card">
+                    <h2>お疲れ様でした！</h2>
+                    <div class="score-circle">
+                        <span id="score-value">0</span>
+                        <span class="score-total">/ <span id="score-total-value">0</span></span>
+                    </div>
+                    <p id="result-message" class="result-message">素晴らしい成績です！</p>
+                    <button class="primary-btn" onclick="app.goHome()">ホームに戻る</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
